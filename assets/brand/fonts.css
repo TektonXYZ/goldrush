@@ -1,0 +1,19 @@
+/* GoldRush brand sheets: every face is local (assets/brand/fonts), no network. */
+@font-face { font-family: "Saira Stencil One"; src: url(fonts/saira-stencil-one-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Barlow Condensed"; src: url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+@font-face { font-family: "Barlow Condensed"; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); font-weight: 600; }
+@font-face { font-family: "Barlow Condensed"; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Barlow"; src: url(fonts/barlow-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+@font-face { font-family: "Barlow"; src: url(fonts/barlow-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Rye"; src: url(fonts/rye-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Cinzel"; src: url(fonts/cinzel-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Cinzel"; src: url(fonts/cinzel-latin-900-normal.woff2) format("woff2"); font-weight: 900; }
+@font-face { font-family: "Alfa Slab One"; src: url(fonts/alfa-slab-one-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Press Start 2P"; src: url(fonts/press-start-2p-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Bebas Neue"; src: url(fonts/bebas-neue-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Oswald"; src: url(fonts/oswald-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+html, body { margin: 0; padding: 0; background: transparent; }
+body.t #bg, body.t .bg { display: none; }
+svg { display: block; }
