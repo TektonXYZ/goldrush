@@ -1,0 +1,9 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0e; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(ellipse at 50% 40%, #1b1c20 0%, #0b0c0e 70%); color: #d9d4c7; font: 600 14px/1.4 system-ui, sans-serif; letter-spacing: .08em; z-index: 50; transition: opacity .6s; }
+#boot.gone { opacity: 0; pointer-events: none; }
+#boot .boot-logo { font: 800 clamp(34px, 6vw, 72px)/1 system-ui, sans-serif; letter-spacing: .12em; color: #f2b705; text-shadow: 0 2px 0 #6b5000, 0 0 40px rgba(242, 183, 5, .25); }
+#boot .boot-bar { width: min(360px, 70vw); height: 8px; background: rgba(255, 255, 255, .08); border-radius: 4px; overflow: hidden; }
+#boot .boot-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #c99400, #f2b705); border-radius: 4px; transition: width .35s ease-out; }
+#boot .boot-text { opacity: .7; text-transform: uppercase; font-size: 12px; }
