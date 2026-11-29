@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- One brand sheet per load: page.html?d=<design>[&t=1 transparent]. Designs live in logos.js / banners.js. -->
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="fonts.css" />
+  <script src="parts.js"></script>
+  <script src="logos.js"></script>
+  <script src="banners.js"></script>
+</head>
+<body>
+  <div id="art"></div>
+  <script>
+    (async () => {
+      const q = new URLSearchParams(location.search);
+      const d = DESIGNS[q.get("d")];
+      if (q.get("t")) document.body.classList.add("t");
+      const art = document.getElementById("art");
+      art.style.cssText = `position:relative;width:${d.w}px;height:${d.h}px;overflow:hidden`;
+      art.innerHTML = d.html({ t: !!q.get("t") });
+      await Promise.all([...document.fonts].map((f) => f.load().catch(() => null)));
+      await document.fonts.ready;
+      if (d.after) await d.after(art);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      window.__ready = true;
+    })();
+  </script>
+</body>
+</html>
