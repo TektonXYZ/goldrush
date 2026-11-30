@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Character harness</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#x{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none}
+#x:before,#x:after{content:"";position:absolute;background:#fff;opacity:.85}
+#x:before{left:6px;top:0;width:2px;height:14px}#x:after{top:6px;left:0;height:2px;width:14px}
+#hud{position:fixed;left:8px;top:6px;color:#ddd;font:12px monospace;text-shadow:0 1px 2px #000}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="x"></div><div id="hud"></div>
+<script type="module">
+// Verifies the character GLBs the way the game will use them (three.js AnimationMixer, real camera rules).
+//   ?mode=vm     viewmodel.glb from the FP camera: origin, looking down -Z, vertical FOV 60, 16:9
+//   ?mode=miner  miner.glb: props attached to grip_r with an identity transform, lamp direction check
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+const q = new URLSearchParams(location.search);
+const mode = q.get("mode") || "vm";
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(mode === "vm" ? 0x07080b : 0x3a3f47);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = mode === "vm" ? 0.25 : 0.7;
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.01, 100);
+if (mode === "vm") {
+  document.getElementById("x").style.display = "block";
+  const lamp = new THREE.SpotLight(0xeef3ff, 6, 6, 0.65, 0.5, 1.2);
+  lamp.position.set(0.05, 0.09, 0.04); lamp.target.position.set(0.04, -0.25, -2); scene.add(lamp, lamp.target);
+  const warm = new THREE.PointLight(0xffb067, 3, 4); warm.position.set(-1, 0.55, -0.7); scene.add(warm);
+  const rim = new THREE.PointLight(0xffd09a, 1.5, 4); rim.position.set(1, 0.7, -1.3); scene.add(rim);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 0.9 }));
+  wall.position.set(0, 0, -0.87); scene.add(wall);
+} else {
+  document.getElementById("x").style.display = "none";
+  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x3a3226, 1.2));
+  const sun = new THREE.DirectionalLight(0xfff3e0, 2.5); sun.position.set(2, 4, 3); sun.castShadow = true; scene.add(sun);
+  const g = new THREE.Mesh(new THREE.CircleGeometry(20, 48), new THREE.MeshStandardMaterial({ color: 0x5b5850 }));
+  g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g);
+}
+let mixer, actions = {}, root, nodes = {};
+window.__ready = false;
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(q.get("src"), (gltf) => {
+  root = gltf.scene; scene.add(root);
+  root.traverse((o) => { if (o.name) nodes[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; } });
+  mixer = new THREE.AnimationMixer(root);
+  for (const c of gltf.animations) actions[c.name] = mixer.clipAction(c);
+  window.__clips = gltf.animations.map((c) => ({ name: c.name, duration: c.duration, tracks: c.tracks.length,
+    bones: new Set(c.tracks.map((t) => t.name.split(".")[0])).size }));
+  window.__ready = true;
+});
+function only(name) { for (const n of ["vm_pickaxe", "vm_steelpick", "vm_jackhammer", "vm_diamonddrill"]) if (nodes[n]) nodes[n].visible = n === name; }
+function setClip(name, t) {
+  mixer.stopAllAction();
+  const a = actions[name]; a.reset().play(); a.paused = false;
+  mixer.setTime(t); renderer.render(scene, camera);
+}
+window.__vm = (clip, t, tool) => { only(tool); setClip(clip, t); document.getElementById("hud").textContent = `${clip} t=${t.toFixed(4)}s ${tool || ""}`;
+  const tip = nodes[`${tool}_tip`]; let ndc = null;
+  if (tip) { const p = tip.getWorldPosition(new THREE.Vector3()); const v = p.clone().project(camera); ndc = [+v.x.toFixed(3), +v.y.toFixed(3), +p.z.toFixed(3)]; }
+  return { tipNDC: ndc };
+};
+let attached = null;
+window.__miner = (clip, t, prop, az = 35, dist = 3.4) => {
+  for (const n of ["held_pickaxe", "held_jackhammer", "held_shovel"]) if (nodes[n]) nodes[n].visible = false;
+  if (prop) { const p = nodes[prop]; nodes.grip_r.add(p); p.position.set(0, 0, 0); p.quaternion.identity(); p.scale.set(1, 1, 1); p.visible = true; }
+  const a = THREE.MathUtils.degToRad(az);
+  camera.position.set(Math.sin(a) * dist, 1.25, Math.cos(a) * dist); camera.lookAt(0, 0.95, 0);
+  setClip(clip, t);
+  root.updateMatrixWorld(true);
+  const lamp = nodes.lamp, dir = new THREE.Vector3(0, 0, -1).applyQuaternion(lamp.getWorldQuaternion(new THREE.Quaternion()));
+  document.getElementById("hud").textContent = `${clip} t=${t.toFixed(3)}s ${prop || ""}`;
+  return { lampPos: lamp.getWorldPosition(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3)),
+           lampDirMinusZ: dir.toArray().map((v) => +v.toFixed(3)),
+           gripR: nodes.grip_r.getWorldPosition(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3)),
+           handR: nodes.handR ? nodes.handR.getWorldPosition(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3)) : "missing",
+           bones: Object.keys(nodes).filter((n) => ["hips","handR","handL","head","footL","gripr","grip_r","lamp"].includes(n)) };
+};
+window.__crossfade = (a, b, at) => {  // play a, fade to b over 0.25 s, report max bone offset vs b alone
+  mixer.stopAllAction(); const A = actions[a], B = actions[b];
+  A.reset().play(); mixer.update(at); B.reset().play(); A.crossFadeTo(B, 0.25, false); mixer.update(0.6);
+  const snap = {}; root.traverse((o) => { if (o.isBone) snap[o.name] = o.quaternion.clone(); });
+  mixer.stopAllAction(); B.reset().play(); mixer.update(0.6);
+  let worst = 0, who = ""; root.traverse((o) => { if (o.isBone) { const d = o.quaternion.angleTo(snap[o.name]); if (d > worst) { worst = d; who = o.name; } } });
+  renderer.render(scene, camera);
+  return { worstDeg: +(worst * 180 / Math.PI).toFixed(3), bone: who };
+};
+</script></body></html>
