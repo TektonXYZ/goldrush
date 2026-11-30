@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }</script>
+</head><body><script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+const src = new URLSearchParams(location.search).get("src");
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(src, (g) => {
+  const root = g.scene; root.updateMatrixWorld(true);
+  const out = [];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const b = new THREE.Box3().setFromObject(o, true);
+    const path = []; let p = o; while (p && p !== root) { path.unshift(p.name); p = p.parent; }
+    out.push({ n: path.join("/"), lo: b.min.toArray().map((v) => +v.toFixed(2)), hi: b.max.toArray().map((v) => +v.toFixed(2)) });
+  });
+  // play every clip and sample the posed bounds (catches tracks bound to the wrong node)
+  const mixer = new THREE.AnimationMixer(root);
+  const clips = {};
+  const names = new Set();
+  let dup = [];
+  root.traverse((o) => { if (o.name) { if (names.has(o.name)) dup.push(o.name); names.add(o.name); } });
+  for (const c of g.animations) {
+    mixer.stopAllAction();
+    const a = mixer.clipAction(c); a.play();
+    const box = new THREE.Box3();
+    for (const f of [0, 0.25, 0.5, 0.75, 0.999]) { mixer.setTime(c.duration * f); root.updateMatrixWorld(true); box.union(new THREE.Box3().setFromObject(root, true)); }
+    const unbound = c.tracks.filter((t) => !root.getObjectByName(t.name.split(".")[0])).map((t) => t.name);
+    clips[c.name] = { lo: box.min.toArray().map((v) => +v.toFixed(2)), hi: box.max.toArray().map((v) => +v.toFixed(2)), unbound };
+    a.stop();
+  }
+  window.__out = { meshes: out, clips, dup, names: [...names] };
+}, undefined, (e) => (window.__out = String(e)));
+</script></body></html>
